@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ich mag das! – Spiel</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+      background: linear-gradient(135deg, #ff4ecd, #ffd93d, #4df0ff);
+      background-size: 400% 400%;
+      animation: bgMove 12s ease infinite;
+      text-align: center;
+      color: #333;
+    }
+
+    @keyframes bgMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      padding: 10px;
+    }
+
+    header img {
+      height: 60px;
+    }
+
+    h1 {
+      margin: 10px 0;
+      font-size: 2rem;
+      text-shadow: 2px 2px #fff;
+    }
+
+    button {
+      font-size: 1.4rem;
+      padding: 14px 28px;
+      border: none;
+      border-radius: 20px;
+      background: #ff6f00;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #c45600;
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #c45600;
+    }
+
+    #game {
+      display: none;
+      padding: 10px;
+    }
+
+    #counter {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+    }
+
+    .card img {
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+    }
+
+    .correct {
+      animation: correctAnim 0.6s;
+    }
+
+    @keyframes correctAnim {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2) rotate(5deg); }
+      100% { transform: scale(1); }
+    }
+
+    .shake {
+      animation: shake 0.4s;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-6px); }
+      100% { transform: translateX(0); }
+    }
+
+    #result {
+      display: none;
+      padding: 20px;
+    }
+
+    #score {
+      font-size: 3rem;
+      margin: 20px 0;
+    }
+
+    .star {
+      position: fixed;
+      width: 20px;
+      height: 20px;
+      background: gold;
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      animation: fly 1.2s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes fly {
+      from { transform: scale(1) translateY(0); opacity: 1; }
+      to { transform: scale(0.2) translateY(-200px); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <img src="frau_anna.png" alt="Frau Anna" />
+  <h1>Ich mag das!</h1>
+</header>
+
+<div id="start">
+  <button onclick="startGame()">Start ▶</button>
+</div>
+
+<div id="game">
+  <div id="counter"></div>
+  <button onclick="repeatAudio()" style="margin-bottom:12px;">
+  🔊 Noch mal hören
+</button>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="result">
+  <h2>🎉 Super! 🎉</h2>
+  <div id="score"></div>
+  <button onclick="startGame()">Neues Spiel 🔁</button>
+</div>
+
+<audio id="audio"></audio>
+<audio id="toll" src="toll.mp3"></audio>
+<audio id="nein" src="nein.mp3"></audio>
+
+<script>
+const roundsTotal = 15;
+let round = 0;
+let score = 0;
+
+const items = [
+  { img: 'renne_gern.png', audio: 'renne_gern.mp3' },
+  { img: 'renne_nicht_gern.png', audio: 'renne_nicht_gern.mp3' },
+  { img: 'huepfe_gern.png', audio: 'huepfe_gern.mp3' },
+  { img: 'huepfe_nicht_gern.png', audio: 'huepfe_nicht_gern.mp3' },
+  { img: 'klettere_gern.png', audio: 'klettere_gern.mp3' },
+  { img: 'klettere_nicht_gern.png', audio: 'klettere_nicht_gern.mp3' },
+  { img: 'male_gern.png', audio: 'male_gern.mp3' },
+  { img: 'male_nicht_gern.png', audio: 'male_nicht_gern.mp3' },
+  { img: 'wippe_gern.png', audio: 'wippe_gern.mp3' },
+  { img: 'wippe_nicht_gern.png', audio: 'wippe_nicht_gern.mp3' },
+  { img: 'schauckle_gern.png', audio: 'schauckle_gern.mp3' },
+  { img: 'schauckle_nicht_gern.png', audio: 'schauckle_nicht_gern.mp3' },
+  { img: 'rutsche_gern.png', audio: 'rutsche_gern.mp3' }
+];
+
+let correctItem;
+
+function startGame() {
+  round = 0;
+  score = 0;
+  document.getElementById('start').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  nextRound();
+}
+
+function nextRound() {
+  if (round >= roundsTotal) {
+    endGame();
+    return;
+  }
+
+  round++;
+  document.getElementById('counter').textContent = `Frage ${round} / ${roundsTotal}`;
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  const shuffled = [...items].sort(() => Math.random() - 0.5).slice(0, 4);
+  correctItem = shuffled[Math.floor(Math.random() * shuffled.length)];
+
+  playAudio(correctItem.audio);
+
+  shuffled.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    const img = document.createElement('img');
+    img.src = item.img;
+    div.appendChild(img);
+    div.onclick = () => checkAnswer(div, item);
+    grid.appendChild(div);
+  });
+}
+
+function playAudio(src) {
+  const audio = document.getElementById('audio');
+  audio.src = src;
+  audio.play();
+}
+
+function checkAnswer(card, item) {
+  if (item === correctItem) {
+    score++;
+    card.classList.add('correct');
+    document.getElementById('toll').play();
+    createStars();
+    setTimeout(nextRound, 900);
+  } else {
+    card.classList.add('shake');
+    document.getElementById('nein').play();
+  }
+}
+
+function endGame() {
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('score').textContent = `${score} / ${roundsTotal}`;
+  for (let i = 0; i < 20; i++) createStars();
+}
+
+function createStars() {
+  const star = document.createElement('div');
+  star.className = 'star';
+  star.style.left = Math.random() * window.innerWidth + 'px';
+  star.style.top = Math.random() * window.innerHeight + 'px';
+  document.body.appendChild(star);
+  setTimeout(() => star.remove(), 1200);
+}
+function repeatAudio() {
+  const audio = document.getElementById('audio');
+  audio.currentTime = 0;
+  audio.play();
+}
+
+</script>
+
+</body>
+</html>
